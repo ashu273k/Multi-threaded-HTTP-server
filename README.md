@@ -17,7 +17,7 @@ A coursework project that builds an HTTP/1.1 server from scratch using Python so
 
 ## 🗂️ Project Layout
 
-```
+```text
 server.py
 server_core/
     config.py          # configuration defaults and paths
@@ -68,7 +68,7 @@ curl -i -H "Host: evil.com" http://127.0.0.1:8080/  # expect 403
 
 ## 📋 Sample Log Output
 
-```
+```text
 [2025-10-10 05:30:00] [MainThread] HTTP server started on http://127.0.0.1:8080
 [2025-10-10 05:30:00] [MainThread] Thread pool size: 10
 [2025-10-10 05:31:12] [Worker-1] Connection from ('127.0.0.1', 54321)
