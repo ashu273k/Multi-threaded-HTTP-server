@@ -1,7 +1,13 @@
-# server_core/http_response.py
-import datetime
+"""HTTP response construction helpers."""
 
-STATUS_MESSAGES = {
+from __future__ import annotations
+
+from email.utils import formatdate
+from typing import Dict, Optional
+
+from .config import SERVER_NAME, KEEP_ALIVE_TIMEOUT, KEEP_ALIVE_MAX_REQUESTS
+
+STATUS_TEXT = {
     200: "OK",
     201: "Created",
     400: "Bad Request",
@@ -10,39 +16,35 @@ STATUS_MESSAGES = {
     405: "Method Not Allowed",
     415: "Unsupported Media Type",
     500: "Internal Server Error",
-    503: "Service Unavailable"
+    503: "Service Unavailable",
 }
 
-SERVER_NAME = "Multi-threaded HTTP Server"
 
-def http_date():
-    # RFC 7231 format
-    now = datetime.datetime.utcnow()
-    return now.strftime("%a, %d %b %Y %H:%M:%S GMT")
-
-def build_headers_dict(base=None):
-    headers = {}
-    if base:
-        headers.update(base)
-    headers.setdefault("Date", http_date())
-    headers.setdefault("Server", SERVER_NAME)
+def _base_headers(content_length: int, keep_alive: bool, remaining: int) -> Dict[str, str]:
+    headers = {
+        "Date": formatdate(usegmt=True),
+        "Server": SERVER_NAME,
+        "Content-Length": str(content_length),
+        "Connection": "keep-alive" if keep_alive else "close",
+    }
+    if keep_alive:
+        headers["Keep-Alive"] = f"timeout={KEEP_ALIVE_TIMEOUT}, max={remaining}"
     return headers
 
-def build_response_bytes(status_code, headers=None, body=b""):
-    """
-    Build full response bytes: status-line + headers + CRLF + body.
-    headers: dict of header_name -> value (strings)
-    body: bytes
-    """
-    reason = STATUS_MESSAGES.get(status_code, "OK")
-    if headers is None:
-        headers = {}
-    # ensure content-length is present
-    headers = dict(headers)
-    headers.setdefault("Content-Length", str(len(body)))
-    # build header block
-    status_line = f"HTTP/1.1 {status_code} {reason}\r\n"
-    header_lines = ""
-    for k, v in headers.items():
-        header_lines += f"{k}: {v}\r\n"
-    return (status_line + header_lines + "\r\n").encode("iso-8859-1") + (body or b"")
+
+def build_response(status: int, headers: Optional[Dict[str, str]], body: bytes, keep_alive: bool, remaining: int) -> bytes:
+    reason = STATUS_TEXT.get(status, "OK")
+    hdrs = _base_headers(len(body), keep_alive, remaining)
+    if headers:
+        hdrs.update(headers)
+    header_block = "\r\n".join([f"HTTP/1.1 {status} {reason}"] + [f"{k}: {v}" for k, v in hdrs.items()])
+    return (header_block + "\r\n\r\n").encode("utf-8") + body
+
+
+def build_head_only(status: int, headers: Optional[Dict[str, str]], content_length: int, keep_alive: bool, remaining: int) -> bytes:
+    reason = STATUS_TEXT.get(status, "OK")
+    hdrs = _base_headers(content_length, keep_alive, remaining)
+    if headers:
+        hdrs.update(headers)
+    header_block = "\r\n".join([f"HTTP/1.1 {status} {reason}"] + [f"{k}: {v}" for k, v in hdrs.items()])
+    return (header_block + "\r\n\r\n").encode("utf-8")

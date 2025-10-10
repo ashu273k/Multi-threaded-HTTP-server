@@ -5,57 +5,108 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Multi-Threaded HTTP Server</title>
     <style>
+        :root {
+            color-scheme: light;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --accent: #2563eb;
+            --muted: #64748b;
+        }
+        * { box-sizing: border-box; }
         body {
-            font-family: 'Segoe UI', Arial, sans-serif;
-            background: linear-gradient(120deg, #e0e7ff 0%, #f8fafc 100%);
             margin: 0;
-            padding: 0;
+            font-family: "Inter", "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: #1e293b;
         }
-        .container {
-            max-width: 700px;
-            margin: 40px auto;
-            background: #fff;
-            border-radius: 16px;
-            box-shadow: 0 4px 24px rgba(0,0,0,0.08);
-            padding: 32px 40px;
+        header {
+            padding: 56px 24px 24px;
+            text-align: center;
         }
-        h1 {
-            color: #2563eb;
-            margin-bottom: 10px;
+        header h1 {
+            margin: 0;
+            font-size: clamp(2.5rem, 5vw, 3rem);
+            letter-spacing: -0.03em;
+        }
+        header p {
+            margin: 12px auto 0;
+            max-width: 640px;
+            font-size: 1rem;
+            color: var(--muted);
+        }
+        main {
+            max-width: 780px;
+            margin: 0 auto 60px;
+            padding: 0 24px 40px;
+        }
+        section {
+            background: var(--card);
+            border-radius: 18px;
+            padding: 32px;
+            margin-top: 28px;
+            box-shadow: 0 30px 60px rgba(15, 23, 42, 0.08);
         }
         h2 {
-            color: #334155;
-            margin-top: 32px;
+            margin-top: 0;
+            font-size: 1.4rem;
+            color: var(--accent);
         }
         p {
-            color: #475569;
             line-height: 1.7;
+            margin: 16px 0;
         }
-        .highlight {
-            background: #e0e7ff;
-            padding: 4px 8px;
-            border-radius: 6px;
-            font-weight: 500;
+        ul {
+            padding-left: 20px;
+            margin: 18px 0 0;
+        }
+        li {
+            margin-bottom: 10px;
+            color: var(--muted);
+        }
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(37, 99, 235, 0.12);
+            color: var(--accent);
+            font-size: 0.85rem;
+            font-weight: 600;
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>Welcome to the Multi-Threaded HTTP Server</h1>
+    <header>
+        <span class="tag">🧪 Created by Aashu</span>
+        <h1>Multi-Threaded HTTP Server</h1>
         <p>
-            This project demonstrates a simple multi-threaded HTTP server built in Python. It showcases how servers handle multiple client requests simultaneously using threading, and provides a basic understanding of HTTP and computer networks.
+            An educational project exploring HTTP fundamentals, socket programming, and concurrency.
+            This server is handcrafted to handle multiple clients, serve static resources, and manage JSON uploads securely.
         </p>
-        <h2>What is an HTTP Server?</h2>
-        <p>
-            An <span class="highlight">HTTP server</span> is a computer program that listens for requests from web browsers and responds with web pages, files, or data. It uses the <span class="highlight">HyperText Transfer Protocol (HTTP)</span> to communicate, which is the foundation of data exchange on the World Wide Web.
-        </p>
-        <h2>Features of This Server</h2>
-        <ul>
-            <li>Handles multiple connections simultaneously</li>
-            <li>Efficient request processing</li>
-            <li>Simple and easy to understand codebase</li>
-        </ul>
-        
-    </div>
+    </header>
+    <main>
+        <section>
+            <h2>How It Works</h2>
+            <p>
+                The server listens on <strong>127.0.0.1:8080</strong>, parses raw HTTP requests, and responds with the appropriate content.
+                It uses a configurable thread pool so multiple clients can be served at the same time without overwhelming the system.
+            </p>
+            <p>
+                I focused on protocol correctness—validating headers, guarding against path traversal, and streaming binary files exactly as browsers expect.
+            </p>
+        </section>
+
+        <section>
+            <h2>Features I’ve Implemented</h2>
+            <ul>
+                <li>Persistent connections with keep-alive, timeouts, and request limits</li>
+                <li>HTML rendering plus binary downloads for PNG, JPEG, and text files</li>
+                <li>POST endpoint that validates JSON and stores uploads safely</li>
+                <li>Thread pool with queueing, 503 backpressure, and structured logging</li>
+                <li>Strict host and path validation to reject malicious input</li>
+            </ul>
+        </section>
+    </main>
 </body>
 </html>

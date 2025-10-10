@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>About the Project</title>
+    <style>
+        body {
+            margin: 0;
+            background: #0f172a;
+            font-family: "Inter", "Segoe UI", sans-serif;
+            color: #e2e8f0;
+        }
+        .wrap {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 72px 28px 60px;
+        }
+        h1 {
+            font-size: clamp(2.2rem, 5vw, 2.8rem);
+            margin-bottom: 12px;
+        }
+        p {
+            line-height: 1.75;
+            font-size: 1.05rem;
+            margin: 18px 0;
+            color: rgba(226, 232, 240, 0.82);
+        }
+        .card {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            border-radius: 18px;
+            padding: 28px 32px;
+            margin-top: 36px;
+        }
+        h2 {
+            font-size: 1.25rem;
+            margin: 0 0 16px;
+        }
+        ul {
+            padding-left: 20px;
+            margin: 0;
+        }
+        li {
+            margin-bottom: 10px;
+            color: rgba(226, 232, 240, 0.78);
+        }
+        a {
+            color: #60a5fa;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <main class="wrap">
+        <h1>About This Coursework Server</h1>
+        <p>
+            This project is my hands-on dive into how web servers actually work under the hood.
+            Instead of relying on frameworks, I built directly on Python sockets, threading, and the HTTP specification.
+        </p>
+        <div class="card">
+            <h2>What I Focused On</h2>
+            <ul>
+                <li>Understanding TCP connections, sockets, and low-level request parsing</li>
+                <li>Designing a thread pool that queues work and prevents overload</li>
+                <li>Implementing defenses against host-header spoofing and path traversal</li>
+                <li>Streaming binary content efficiently without corrupting data</li>
+                <li>Writing detailed, timestamped logs to trace every request</li>
+            </ul>
+        </div>
+        <p>
+            If you’re curious about the code or want to extend it, feel free to explore the repository structure or reach out via the contact page.
+        </p>
+    </main>
+</body>
+</html>

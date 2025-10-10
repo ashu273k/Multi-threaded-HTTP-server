@@ -1,94 +1,83 @@
-# server_core/http_request.py
+"""HTTP request reading/parsing utilities."""
+
+from __future__ import annotations
+
 import socket
+from typing import Optional, Dict, Any
 from urllib.parse import unquote
 
-MAX_HEADER_BYTES = 8192  # per assignment
+from .config import MAX_REQUEST_BYTES
 
-def parse_raw_request(raw_bytes):
-    """
-    Parse bytes from socket (headers + possibly some body bytes).
-    Returns: dict with keys: method, path, version, headers (dict), body (bytes)
-    Raises ValueError for malformed requests.
-    """
-    if not raw_bytes:
-        raise ValueError("Empty request")
+_CRLF = b"\r\n"
+_HEADER_TERMINATOR = b"\r\n\r\n"
 
-    # limit to MAX_HEADER_BYTES for headers parsing
-    if len(raw_bytes) > MAX_HEADER_BYTES:
-        raw_bytes = raw_bytes[:MAX_HEADER_BYTES]
 
-    # split headers and body
-    parts = raw_bytes.split(b"\r\n\r\n", 1)
-    if len(parts) == 1:
-        header_block = parts[0]
-        body = b""
-    else:
-        header_block, body = parts
+def _read_headers(sock: socket.socket, limit: int) -> Optional[bytes]:
+    data = b""
+    while _HEADER_TERMINATOR not in data and len(data) < limit:
+        chunk = sock.recv(1024)
+        if not chunk:
+            break
+        data += chunk
+    if not data or _HEADER_TERMINATOR not in data:
+        return None
+    return data
 
+
+def read_http_request(sock: socket.socket, timeout: int = 30) -> Optional[Dict[str, Any]]:
+    """Read and parse a single HTTP request from the socket."""
+    sock.settimeout(timeout)
     try:
-        header_text = header_block.decode("iso-8859-1")
-    except Exception:
-        raise ValueError("Unable to decode headers")
+        header_and_rest = _read_headers(sock, MAX_REQUEST_BYTES)
+    except socket.timeout:
+        return None
+    except OSError:
+        return None
+    if header_and_rest is None:
+        return None
 
+    header_block, remainder = header_and_rest.split(_HEADER_TERMINATOR, 1)
+    try:
+        header_text = header_block.decode("iso-8859-1", errors="ignore")
+    except UnicodeDecodeError:
+        return None
     lines = header_text.split("\r\n")
-    if len(lines) == 0:
-        raise ValueError("Malformed request")
+    if not lines:
+        return None
 
-    # request line
-    request_line = lines[0].strip()
-    tokens = request_line.split(" ")
+    request_line = lines[0]
+    tokens = request_line.split()
     if len(tokens) != 3:
-        raise ValueError("Malformed request line")
+        return None
     method, raw_path, version = tokens
     method = method.upper()
-    # unquote URL path (do not join query string)
     path = unquote(raw_path.split("?", 1)[0])
 
-    # parse headers (case-insensitive keys)
-    headers = {}
+    headers: Dict[str, str] = {}
     for line in lines[1:]:
-        if not line:
+        if not line or ":" not in line:
             continue
-        if ":" not in line:
-            # ignore malformed header lines
-            continue
-        k, v = line.split(":", 1)
-        headers[k.strip().lower()] = v.strip()
+        key, value = line.split(":", 1)
+        headers[key.strip().lower()] = value.strip()
 
-    # If Content-Length present and body incomplete, caller should read rest from socket
-    content_length = int(headers.get("content-length", "0"))
-    # body may already contain some bytes; caller must ensure full body is read
+    try:
+        content_length = int(headers.get("content-length", "0") or 0)
+    except ValueError:
+        content_length = 0
+
+    body = remainder
+    to_read = content_length - len(body)
+    while to_read > 0 and len(header_and_rest) + len(body) < MAX_REQUEST_BYTES:
+        chunk = sock.recv(min(4096, to_read))
+        if not chunk:
+            break
+        body += chunk
+        to_read -= len(chunk)
+
     return {
         "method": method,
         "path": path,
         "version": version,
         "headers": headers,
         "body": body,
-        "content_length": content_length
     }
-
-
-def read_full_request(sock):
-    """
-    Read from socket until headers are complete and then read body according to Content-Length.
-    Returns the parsed request dict (same as parse_raw_request).
-    """
-    sock.settimeout(30)  # connection timeout for this read
-    data = b""
-    try:
-        while b"\r\n\r\n" not in data and len(data) < MAX_HEADER_BYTES:
-            chunk = sock.recv(1024)
-            if not chunk:
-                break
-            data += chunk
-    except socket.timeout:
-        return None
-
-    if not data:
-        return None
-
-    parsed = parse_raw_request(data)
-    # if content-length > len(body) we need to read the rest
-    to_read = parsed["content_length"] - len(parsed["body"])
-    while to_read > 0:
-        more = sock.recv(min(4096, to
